@@ -46,7 +46,7 @@ First, we deploy the dummy BigQuery dataset, table, and the Dataplex Tag Templat
 
 1.  Navigate to the Terraform directory:
     ```bash
-    cd phase-two/implementations/terraform-poc-gemini-tagging
+    cd terraform
     ```
 2.  Initialize and Apply:
     ```bash
@@ -58,9 +58,9 @@ First, we deploy the dummy BigQuery dataset, table, and the Dataplex Tag Templat
 ## Step 4: Run the AI Discovery Script (Python)
 Next, we run the Python script to analyze the schema using Gemini and generate the recommended tags.
 
-1.  Navigate to the implementations directory:
+1.  Navigate to the source directory:
     ```bash
-    cd phase-two/implementations
+    cd src
     ```
 2.  (Optional) Set up a virtual environment and install dependencies:
     ```bash
@@ -81,7 +81,7 @@ Now, we push the generated recommendations to GitHub to trigger the CI/CD pipeli
     ```
 2.  Commit the newly generated Terraform variables file:
     ```bash
-    git add terraform-poc-gemini-tagging/ai_recommended_tags.tfvars
+    git add terraform/ai_recommended_tags.tfvars
     git commit -m "feat: AI recommended PII tags for customer_data"
     git push origin ai-tagging-recommendations
     ```
@@ -102,5 +102,5 @@ Now, we push the generated recommendations to GitHub to trigger the CI/CD pipeli
 3.  Search for the `customer_data` table. You should now see the `PII Governance Template` tags attached to the specific columns with the correct risk levels!
 4.  To clean up the POC resources (run locally):
     ```bash
-    cd phase-two/implementations/terraform-poc-gemini-tagging
+    cd terraform
     terraform destroy -auto-approve
