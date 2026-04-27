@@ -1,0 +1,108 @@
+name: "Terraform Dataplex Tags CI/CD"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'phase-two/implementations/terraform-poc-gemini-tagging/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'phase-two/implementations/terraform-poc-gemini-tagging/**'
+
+jobs:
+  terraform:
+    name: "Terraform Plan & Apply"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./phase-two/implementations/terraform-poc-gemini-tagging
+
+    # In a real environment, configure Workload Identity Federation for GCP Authentication
+    # permissions:
+    #   contents: 'read'
+    #   id-token: 'write'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      # - name: Authenticate to Google Cloud
+      #   uses: google-github-actions/auth@v1
+      #   with:
+      #     workload_identity_provider: 'projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider'
+      #     service_account: 'my-service-account@my-project.iam.gserviceaccount.com'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: "1.5.0"
+
+      - name: Terraform Format
+        id: fmt
+        run: terraform fmt -check
+        continue-on-error: true
+
+      - name: Terraform Init
+        id: init
+        run: terraform init
+
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        id: plan
+        if: github.event_name == 'pull_request'
+        # In a real scenario, the Python script would commit `ai_recommended_tags.tfvars` or `ai_recommended_tags.auto.tfvars`
+        # We assume it's committed as an `.auto.tfvars` file so Terraform picks it up automatically,
+        # or we explicitly pass it if it exists.
+        run: |
+          if [ -f "ai_recommended_tags.tfvars" ]; then
+            terraform plan -var-file="ai_recommended_tags.tfvars" -no-color
+          else
+            terraform plan -no-color
+          fi
+        continue-on-error: true
+
+      # Add a comment to the PR with the Terraform Plan output
+      - name: Update Pull Request
+        uses: actions/github-script@v6
+        if: github.event_name == 'pull_request'
+        env:
+          PLAN: "terraform\n${{ steps.plan.outputs.stdout }}"
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const output = `#### Terraform Format and Style 🖌\`${{ steps.fmt.outcome }}\`
+            #### Terraform Initialization ⚙️\`${{ steps.init.outcome }}\`
+            #### Terraform Validation 🤖\`${{ steps.validate.outcome }}\`
+            #### Terraform Plan 📖\`${{ steps.plan.outcome }}\`
+
+            <details><summary>Show Plan</summary>
+
+            \`\`\`\n
+            ${process.env.PLAN}
+            \`\`\`
+
+            </details>
+
+            *Pusher: @${{ github.actor }}, Action: \`${{ github.event_name }}\`*`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: output
+            })
+
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          if [ -f "ai_recommended_tags.tfvars" ]; then
+            terraform apply -var-file="ai_recommended_tags.tfvars" -auto-approve
+          else
+            terraform apply -auto-approve
+          fi
