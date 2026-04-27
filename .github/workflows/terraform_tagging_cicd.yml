@@ -5,12 +5,12 @@ on:
     branches:
       - main
     paths:
-      - 'phase-two/implementations/terraform-poc-gemini-tagging/**'
+      - 'terraform/**'
   pull_request:
     branches:
       - main
     paths:
-      - 'phase-two/implementations/terraform-poc-gemini-tagging/**'
+      - 'terraform/**'
 
 jobs:
   terraform:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./phase-two/implementations/terraform-poc-gemini-tagging
+        working-directory: ./terraform
 
     # In a real environment, configure Workload Identity Federation for GCP Authentication
     # permissions:
